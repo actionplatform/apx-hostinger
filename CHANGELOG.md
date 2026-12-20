@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2 — 2026-12-20
+
+### Refactoring
+- one package per context (client, domain) (#10)
+
 ## v0.1.1 — 2026-12-20
 
 ### Bug Fixes
