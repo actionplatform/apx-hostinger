@@ -1,6 +1,6 @@
 [project]
 name = "apx-hostinger"
-version = "0.1.2"
+version = "0.1.3"
 description = "Hostinger for Action Platform: the hostinger domain provider, which keeps DNS records and sells domains through the Hostinger public API."
 readme = "README.md"
 license = "Apache-2.0"
