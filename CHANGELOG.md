@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1 — 2026-12-20
+
+### Bug Fixes
+- **client:** send an explicit User-Agent and readable API errors (#6) (#7)
+
+### Chores
+- conform to the library standard (#4)
+
 ## v0.1.0 — 2026-12-20
 
 ### Features
