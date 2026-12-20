@@ -1,8 +1,18 @@
 name: Package PyPI
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to publish (without the v prefix); the workflow runs on its tag
+        required: true
+      registry:
+        description: Where it goes, the scope the platform deploys to (pypi or testpypi)
+        required: true
+      skip_gates:
+        description: Gates to skip, comma-separated, sent by the platform when a deploy skips a gate the target declares
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -13,43 +23,40 @@ jobs:
     name: Build distribution
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
         with:
-          python-version: "3.11"
+          ref: refs/tags/v${{ inputs.version }}
 
-      - name: Pin version from the tag
-        run: |
-          TAG="${{ github.event.release.tag_name }}"
-          VERSION="${TAG#v}"
-          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Pin the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
 
       - name: Build
         run: pipx run build
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
   publish:
-    name: Publish to PyPI
+    name: Publish
     needs: build
-    if: github.event.release.prerelease == false
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/apx-hostinger
+      url: ${{ inputs.registry == 'testpypi' && 'https://test.pypi.org/p/apx-hostinger' || 'https://pypi.org/p/apx-hostinger' }}
     steps:
-      - name: Download artifact
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist/
 
-      - name: Publish
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.registry == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
