@@ -1,0 +1,13 @@
+[project]
+name = "apx-hostinger"
+type = "library"
+language = "python"
+ci = "github"
+
+[source_host]
+kind = "github"
+repo = "actionplatform/apx-hostinger"
+
+[release]
+strategy = "semver"
+changelog = "conventional"
