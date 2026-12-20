@@ -5,7 +5,13 @@ from urllib import error
 
 from action_platform.domain_provider import DomainProviderError
 
-from apx_hostinger.client import ApiError, Hostinger, readable, segment, user_agent
+from apx_hostinger.client.client import (
+    ApiError,
+    Hostinger,
+    readable,
+    segment,
+    user_agent,
+)
 from tests.fake import Fake, plug
 
 
@@ -46,7 +52,7 @@ class ClientTest(unittest.TestCase):
 
     def test_the_user_agent_survives_a_missing_distribution(self):
         with mock.patch(
-            "apx_hostinger.client.metadata.version",
+            "apx_hostinger.client.client.metadata.version",
             side_effect=metadata.PackageNotFoundError,
         ):
             self.assertTrue(user_agent().startswith("apx-hostinger/0 "))
@@ -158,7 +164,7 @@ class ClientTest(unittest.TestCase):
     def test_an_unreachable_host_raises_a_provider_error(self):
         with (
             mock.patch(
-                "apx_hostinger.client.request.urlopen",
+                "apx_hostinger.client.client.request.urlopen",
                 side_effect=error.URLError("refused"),
             ),
             self.assertRaisesRegex(DomainProviderError, "unreachable"),
@@ -168,7 +174,8 @@ class ClientTest(unittest.TestCase):
     def test_a_timeout_raises_a_provider_error(self):
         with (
             mock.patch(
-                "apx_hostinger.client.request.urlopen", side_effect=TimeoutError()
+                "apx_hostinger.client.client.request.urlopen",
+                side_effect=TimeoutError(),
             ),
             self.assertRaisesRegex(DomainProviderError, "unreachable"),
         ):
@@ -180,7 +187,9 @@ class ClientTest(unittest.TestCase):
         reply.__enter__.return_value.status = 200
 
         with (
-            mock.patch("apx_hostinger.client.request.urlopen", return_value=reply),
+            mock.patch(
+                "apx_hostinger.client.client.request.urlopen", return_value=reply
+            ),
             self.assertRaisesRegex(DomainProviderError, "not JSON"),
         ):
             self.api.get("/api/x")

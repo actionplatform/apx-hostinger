@@ -15,9 +15,9 @@ from action_platform.domain_provider import (
     Step,
 )
 
-from apx_hostinger.catalog import Listing, clean_tld, listing
-from apx_hostinger.client import ApiError, Hostinger, segment
-from apx_hostinger.settings import setting
+from apx_hostinger.client.client import ApiError, Hostinger, segment
+from apx_hostinger.client.settings import setting
+from apx_hostinger.domain.catalog import Listing, clean_tld, listing
 
 RECORD_TYPES = ("A", "AAAA", "CNAME", "ALIAS", "MX", "TXT", "NS", "SOA", "SRV", "CAA")
 ACTIVE = ("active",)

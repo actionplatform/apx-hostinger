@@ -3,7 +3,7 @@ from unittest import mock
 
 from action_platform.domain_provider import DomainProviderError, Offer, PurchaseResult
 
-from apx_hostinger.catalog import Listing
+from apx_hostinger.domain.catalog import Listing
 from tests.support import (
     AVAILABILITY,
     CATALOG,

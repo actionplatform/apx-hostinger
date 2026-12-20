@@ -8,7 +8,7 @@ from action_platform.domain_provider import DomainProvider, DomainProviderError,
 
 import apx_hostinger
 from apx_hostinger import HostingerProvider
-from apx_hostinger.provider import buyable, record_type, relative, split
+from apx_hostinger.domain.provider import buyable, record_type, relative, split
 from tests.support import PORTFOLIO, TOKEN, ProviderCase
 
 
