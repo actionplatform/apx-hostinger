@@ -1,12 +1,13 @@
-"""The Hostinger public API (`https://developers.hostinger.com`, bearer token) over plain urllib."""
+"""The Hostinger public API (`https://developers.hostinger.com`, bearer token) over httpx."""
 
 from __future__ import annotations
 
 import json
 from importlib import metadata
 from typing import Any, NamedTuple
-from urllib import error, parse, request
+from urllib import parse
 
+import httpx
 from action_platform.domain_provider import DomainProviderError
 
 BASE_URL = "https://developers.hostinger.com"
@@ -16,7 +17,7 @@ DETAIL_LIMIT = 200
 
 
 def user_agent() -> str:
-    """The identity every request announces, since the API's edge refuses urllib's default."""
+    """The identity every request announces, since the API's edge refuses a library's default."""
     try:
         version = metadata.version("apx-hostinger")
     except metadata.PackageNotFoundError:
@@ -94,27 +95,27 @@ class Hostinger:
         body: dict[str, Any] | None = None,
         query: dict[str, Any] | None = None,
     ) -> Response:
-        target = f"{self.base_url}{path}"
-
-        if query:
-            target += "?" + parse.urlencode(query)
-
-        data = json.dumps(body).encode() if body is not None else None
-        req = request.Request(target, data=data, method=method)
-        req.add_header("user-agent", user_agent())
-        req.add_header("authorization", f"Bearer {self.token}")
-        req.add_header("accept", "application/json")
-
-        if data is not None:
-            req.add_header("content-type", "application/json")
+        headers = {
+            "user-agent": user_agent(),
+            "authorization": f"Bearer {self.token}",
+            "accept": "application/json",
+        }
 
         try:
-            with request.urlopen(req, timeout=TIMEOUT) as response:
-                status = response.status
-                text = response.read().decode(errors="replace")
-        except error.HTTPError as e:
-            raise ApiError(e.code, readable(e.read().decode(errors="replace"))) from e
-        except (error.URLError, TimeoutError) as e:
+            with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
+                response = client.request(
+                    method,
+                    f"{self.base_url}{path}",
+                    params=query or None,
+                    json=body,
+                    headers=headers,
+                )
+                response.raise_for_status()
+                status = response.status_code
+                text = response.text
+        except httpx.HTTPStatusError as e:
+            raise ApiError(e.response.status_code, readable(e.response.text)) from e
+        except httpx.HTTPError as e:
             raise DomainProviderError(
                 f"hostinger unreachable at {self.base_url}: {e}"
             ) from e
