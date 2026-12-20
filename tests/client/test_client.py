@@ -1,8 +1,8 @@
 import unittest
 from importlib import metadata
 from unittest import mock
-from urllib import error
 
+import httpx
 from action_platform.domain_provider import DomainProviderError
 
 from apx_hostinger.client.client import (
@@ -12,7 +12,7 @@ from apx_hostinger.client.client import (
     segment,
     user_agent,
 )
-from tests.fake import Fake, plug
+from tests.fake import Fake, plug, plug_transport
 
 
 class ClientTest(unittest.TestCase):
@@ -162,34 +162,28 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(readable(""), "")
 
     def test_an_unreachable_host_raises_a_provider_error(self):
+        def refuse(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("refused", request=request)
+
         with (
-            mock.patch(
-                "apx_hostinger.client.client.request.urlopen",
-                side_effect=error.URLError("refused"),
-            ),
+            plug_transport(refuse),
             self.assertRaisesRegex(DomainProviderError, "unreachable"),
         ):
             self.api.get("/api/x")
 
     def test_a_timeout_raises_a_provider_error(self):
+        def stall(request: httpx.Request) -> httpx.Response:
+            raise httpx.ReadTimeout("slow", request=request)
+
         with (
-            mock.patch(
-                "apx_hostinger.client.client.request.urlopen",
-                side_effect=TimeoutError(),
-            ),
+            plug_transport(stall),
             self.assertRaisesRegex(DomainProviderError, "unreachable"),
         ):
             self.api.get("/api/x")
 
     def test_an_answer_that_is_not_json_raises(self):
-        reply = mock.MagicMock()
-        reply.__enter__.return_value.read.return_value = b"<html>"
-        reply.__enter__.return_value.status = 200
-
         with (
-            mock.patch(
-                "apx_hostinger.client.client.request.urlopen", return_value=reply
-            ),
+            plug_transport(lambda request: httpx.Response(200, content=b"<html>")),
             self.assertRaisesRegex(DomainProviderError, "not JSON"),
         ):
             self.api.get("/api/x")

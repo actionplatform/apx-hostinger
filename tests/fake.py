@@ -1,31 +1,17 @@
-"""A Hostinger API in memory: `Fake` answers the routes the provider calls and records every request, `plug` puts it behind `urllib.request.urlopen`."""
+"""A Hostinger API in memory: `Fake` answers the routes the provider calls and records every request, `plug` puts it behind an `httpx.MockTransport`."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from io import BytesIO
 from typing import Any
 from unittest import mock
-from urllib import error, parse
+from urllib import parse
+
+import httpx
 
 Handler = Callable[[dict[str, Any], dict[str, str]], tuple[int, Any]]
-
-
-class Reply:
-    def __init__(self, status: int, payload: Any) -> None:
-        self.status = status
-        self.raw = b"" if payload is None else json.dumps(payload).encode()
-
-    def read(self) -> bytes:
-        return self.raw
-
-    def __enter__(self) -> "Reply":
-        return self
-
-    def __exit__(self, *args: Any) -> None:
-        return None
 
 
 class Fake:
@@ -42,41 +28,48 @@ class Fake:
     def called(self, method: str, path: str) -> list[dict[str, Any]]:
         return [c for c in self.calls if (c["method"], c["path"]) == (method, path)]
 
-    def urlopen(self, req: Any, timeout: float = 0) -> Reply:
-        url = req.full_url.split("?")[0].removeprefix(
-            "https://developers.hostinger.com"
-        )
-        query = dict(parse.parse_qsl(req.full_url.partition("?")[2]))
-        body = json.loads(req.data) if req.data else None
+    def respond(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        method = request.method
+        query = dict(parse.parse_qsl(request.url.query.decode()))
+        body = json.loads(request.content) if request.content else None
         self.calls.append(
             {
-                "method": req.get_method(),
-                "path": url,
+                "method": method,
+                "path": path,
                 "query": query,
                 "body": body,
-                "headers": {k.lower(): v for k, v in req.header_items()},
+                "headers": {k.lower(): v for k, v in request.headers.items()},
             }
         )
-        handler = self.routes.get((req.get_method(), url))
+        handler = self.routes.get((method, path))
 
         if handler is None:
-            raise AssertionError(f"unexpected {req.get_method()} {url}")
+            raise AssertionError(f"unexpected {method} {path}")
 
         status, payload = handler(body, query)
 
-        if status >= 400:
-            raise error.HTTPError(
-                req.full_url,
-                status,
-                "error",
-                {},
-                BytesIO(json.dumps(payload).encode()),
-            )
+        if payload is None:
+            return httpx.Response(status)
 
-        return Reply(status, payload)
+        return httpx.Response(status, json=payload)
+
+
+REAL_CLIENT = httpx.Client
+
+
+@contextmanager
+def plug_transport(
+    handler: Callable[[httpx.Request], httpx.Response],
+) -> Iterator[None]:
+    def build(*args: Any, **kwargs: Any) -> httpx.Client:
+        return REAL_CLIENT(*args, transport=httpx.MockTransport(handler), **kwargs)
+
+    with mock.patch.object(httpx, "Client", build):
+        yield
 
 
 @contextmanager
 def plug(fake: Fake) -> Iterator[Fake]:
-    with mock.patch("apx_hostinger.client.client.request.urlopen", fake.urlopen):
+    with plug_transport(fake.respond):
         yield fake
