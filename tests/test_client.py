@@ -1,10 +1,11 @@
 import unittest
+from importlib import metadata
 from unittest import mock
 from urllib import error
 
 from action_platform.domain_provider import DomainProviderError
 
-from apx_hostinger.client import ApiError, Hostinger, segment
+from apx_hostinger.client import ApiError, Hostinger, readable, segment, user_agent
 from tests.fake import Fake, plug
 
 
@@ -23,6 +24,32 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(headers["authorization"], "Bearer secret-token")
         self.assertEqual(headers["accept"], "application/json")
         self.assertNotIn("content-type", headers)
+
+    def test_every_method_announces_the_project_user_agent(self):
+        for method in ("GET", "POST", "PUT", "DELETE"):
+            self.fake.on(method, "/api/x", payload={})
+
+        with plug(self.fake):
+            self.api.get("/api/x")
+            self.api.post("/api/x", {"a": 1})
+            self.api.put("/api/x", {"b": 2})
+            self.api.delete("/api/x")
+
+        agents = {c["headers"]["user-agent"] for c in self.fake.calls}
+        self.assertEqual(len(self.fake.calls), 4)
+        self.assertEqual(agents, {user_agent()})
+        self.assertRegex(
+            user_agent(),
+            r"^apx-hostinger/\S+ \(\+https://github\.com/actionplatform/apx-hostinger\)$",
+        )
+        self.assertNotIn("urllib", user_agent())
+
+    def test_the_user_agent_survives_a_missing_distribution(self):
+        with mock.patch(
+            "apx_hostinger.client.metadata.version",
+            side_effect=metadata.PackageNotFoundError,
+        ):
+            self.assertTrue(user_agent().startswith("apx-hostinger/0 "))
 
     def test_query_is_encoded(self):
         self.fake.on("GET", "/api/x", payload=[])
@@ -92,6 +119,41 @@ class ClientTest(unittest.TestCase):
 
         self.assertIn("token", str(caught.exception))
         self.assertNotIn("secret-token", str(caught.exception))
+
+    def test_a_json_error_shows_its_title_and_detail_not_the_raw_body(self):
+        self.fake.on(
+            "GET",
+            "/api/x",
+            status=403,
+            payload={
+                "type": "https://developers.cloudflare.com/error-1010/",
+                "title": "Error 1010: Access denied",
+                "status": 403,
+                "detail": "The site owner has blocked access.",
+                "error_code": 1010,
+            },
+        )
+
+        with plug(self.fake), self.assertRaises(ApiError) as caught:
+            self.api.get("/api/x")
+
+        text = str(caught.exception)
+        self.assertIn("hostinger answered 403: Error 1010: Access denied", text)
+        self.assertIn("The site owner has blocked access.", text)
+        self.assertNotIn("error_code", text)
+        self.assertNotIn("{", text)
+        self.assertIn("access blocked in front of the API", text)
+
+    def test_a_non_json_error_keeps_its_text_trimmed(self):
+        text = readable("<html>\n  blocked   here </html>")
+        self.assertEqual(text, "<html> blocked here </html>")
+        self.assertEqual(len(readable("x" * 1000)), 200)
+        self.assertTrue(readable("x" * 1000).endswith("..."))
+
+    def test_a_json_error_without_known_keys_falls_back_to_the_text(self):
+        self.assertEqual(readable('{"errors": 1}'), '{"errors": 1}')
+        self.assertEqual(readable('{"title": "same", "detail": "same"}'), "same")
+        self.assertEqual(readable(""), "")
 
     def test_an_unreachable_host_raises_a_provider_error(self):
         with (
