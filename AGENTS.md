@@ -8,7 +8,7 @@ Rules an AI agent (or a new contributor) follows in this repository.
 
 ## How it works
 
-The API token is the `api_token` option, resolved by `client/settings.py` (explicit, then `AP_HOSTINGER_API_TOKEN` or `HOSTINGER_API_TOKEN` on a machine, then the stored options). `client/client.py` is the only module that talks HTTP; `domain/catalog.py` turns the billing catalog into prices; `domain/provider.py` composes them. A purchase is a dry run unless `confirm` is true, and tests never touch the network: they drive `tests/fake.py`.
+The API token is the `api_token` option, resolved by `client/settings.py` (explicit, then `AP_HOSTINGER_API_TOKEN` or `HOSTINGER_API_TOKEN` on a machine, then the stored options). `client/client.py` is the only module that talks HTTP; `domain/catalog.py` turns the billing catalog into prices; `domain/dns.py` keeps zones and records, `domain/registrar.py` sells domains, `domain/provider.py` composes them. A purchase is a dry run unless `confirm` is true, and tests never touch the network: they drive `tests/fake.py`.
 
 ## Code
 
