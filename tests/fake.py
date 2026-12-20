@@ -78,5 +78,5 @@ class Fake:
 
 @contextmanager
 def plug(fake: Fake) -> Iterator[Fake]:
-    with mock.patch("apx_hostinger.client.request.urlopen", fake.urlopen):
+    with mock.patch("apx_hostinger.client.client.request.urlopen", fake.urlopen):
         yield fake

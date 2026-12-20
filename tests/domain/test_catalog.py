@@ -2,7 +2,7 @@ import unittest
 
 from action_platform.domain_provider import Offer
 
-from apx_hostinger.catalog import cents, clean_tld, listing, matches, years
+from apx_hostinger.domain.catalog import cents, clean_tld, listing, matches, years
 
 
 def price(id, amount, first=0, period=1, unit="year", currency="usd"):

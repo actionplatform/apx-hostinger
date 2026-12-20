@@ -8,7 +8,7 @@ from action_platform.core.security import destination
 from action_platform.core.security.destination import NetworkPolicy
 from action_platform.plugins import FileOptions
 
-from apx_hostinger.settings import setting
+from apx_hostinger.client.settings import setting
 
 
 def on_platform():
