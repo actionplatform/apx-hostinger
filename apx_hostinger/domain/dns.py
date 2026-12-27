@@ -9,7 +9,7 @@ from action_platform.domain_provider import DnsRecord, DomainProviderError
 from apx_hostinger.client.client import ApiError, Hostinger, segment
 
 RECORD_TYPES = ("A", "AAAA", "CNAME", "ALIAS", "MX", "TXT", "NS", "SOA", "SRV", "CAA")
-ACTIVE = ("active",)
+ZONE_STATUSES = ("active", "pending_setup")
 DEFAULT_TTL = 300
 
 
@@ -25,7 +25,7 @@ class Dns:
         return [
             str(item["domain"])
             for item in found
-            if item.get("domain") and item.get("status") in ACTIVE
+            if item.get("domain") and item.get("status") in ZONE_STATUSES
         ]
 
     def records(self, zone: str) -> list[DnsRecord]:

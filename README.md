@@ -54,7 +54,7 @@ The token reaches Hostinger as `Authorization: Bearer <token>` against `https://
 | Call | Hostinger API |
 |---|---|
 | `check()` | token set, then `GET /api/domains/v1/portfolio` |
-| `zones()` | active domains of `GET /api/domains/v1/portfolio` |
+| `zones()` | `active` and `pending_setup` domains of `GET /api/domains/v1/portfolio` |
 | `records(zone)` | `GET /api/dns/v1/zones/{zone}`; disabled values are left out |
 | `set_record(zone, name, type, content, ttl=300)` | `POST .../validate`, then `PUT /api/dns/v1/zones/{zone}` with `overwrite`: the values of that name and type become the one given |
 | `delete_record(zone, name, type)` | `DELETE /api/dns/v1/zones/{zone}` filtered by name and type; nothing there is not an error |
