@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.4 — 2026-12-27
+
+### Bug Fixes
+- **dns:** keep pending_setup domains as zones (#12) (#16)
+
 ## v0.1.3 — 2026-12-20
 
 ### Refactoring
