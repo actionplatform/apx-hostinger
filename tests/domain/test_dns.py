@@ -29,7 +29,7 @@ ZONE = [
 
 
 class ZonesTest(ProviderCase):
-    def test_only_active_domains_are_zones(self):
+    def test_active_and_pending_setup_domains_are_zones(self):
         self.fake.on(
             "GET",
             PORTFOLIO,
@@ -39,10 +39,11 @@ class ZonesTest(ProviderCase):
                 {"domain": None, "status": "active"},
                 {"domain": "c.com", "status": "pending_setup"},
                 {"domain": "d.dev", "status": "active"},
+                {"domain": "e.com", "status": "pending_verification"},
             ],
         )
 
-        self.assertEqual(self.provider.zones(), ["a.com", "d.dev"])
+        self.assertEqual(self.provider.zones(), ["a.com", "c.com", "d.dev"])
 
     def test_no_domains_is_an_empty_list(self):
         self.fake.on("GET", PORTFOLIO, payload=[])
